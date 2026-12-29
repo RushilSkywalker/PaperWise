@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PaperWise | Campus print dashboard</title>
+  <meta name="description" content="Optimize PDF handouts, track campus paper use and compare print savings across departments.">
+  <link rel="icon" href="assets/logo.svg">
+  <script>try{if(localStorage.getItem('pw-theme')==='dark') document.documentElement.dataset.theme='dark'}catch{}</script>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="campus.css">
+  <script src="vendor/pdf-lib.min.js" defer></script>
+  <script src="vendor/pdf-resources.js" defer></script>
+  <script src="calculator.js" defer></script>
+  <script src="report.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="ledger.js" defer></script>
+  <script src="documents.js" defer></script>
+  <script src="campus.js" defer></script>
+  <script src="optimizer.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <a class="brand" href="#dashboard"><img src="assets/logo.svg" alt="">PaperWise</a>
+    <nav id="nav" aria-label="Main">
+      <a href="#dashboard" aria-current="location">Dashboard</a>
+      <a href="#optimizer">PDF Optimizer</a><a href="#calculator">Calculator</a>
+      <a href="#departments">Departments</a><a href="#about">About</a>
+    </nav>
+    <div class="tools">
+      <button id="history" aria-label="History" aria-haspopup="dialog"><i data-icon="history"></i><span>History</span></button>
+      <button id="theme" class="icon" aria-label="Dark mode"></button>
+      <button id="menu" class="icon" aria-expanded="false" aria-controls="nav" aria-label="Menu"><i data-icon="menu"></i></button>
+    </div>
+  </div>
+</header>
+<main>
+  <section id="dashboard">
+    <div class="hero">
+      <div class="wrap">
+        <h1>Campus print dashboard</h1>
+        <p>Track paper use, reduce waste and prepare PDFs for printing.</p>
+        <div class="row"><a href="#optimizer" class="primary"><i data-icon="document"></i>Optimize a PDF</a><button class="outline" id="newPrint"><i data-icon="plus"></i>Log print job</button></div>
+      </div>
+    </div>
+    <div class="wrap dash">
+      <div class="heading toolbar">
+        <h2>Monthly overview</h2>
+        <div class="row">
+          <div class="segments period" role="group" aria-label="Data source" id="source"><button data-demo="no">My data</button><button data-demo="yes">Demo data</button></div>
+          <div class="monthControl">
+            <button aria-label="Previous month" id="prevMonth"><i data-icon="left"></i></button>
+            <button id="monthName" title="Return to this month"></button>
+            <button aria-label="Next month" id="nextMonth"><i data-icon="right"></i></button>
+          </div>
+          <button id="report" class="outline"><i data-icon="download"></i>Export report</button>
+        </div>
+      </div>
+      <p id="storageWarning" hidden></p>
+      <div class="stats" id="stats"></div>
+      <div class="twoCol">
+        <div class="card trends">
+          <div class="heading"><h3>Printing trends</h3><div class="segments period" role="group" aria-label="Chart metric"><button data-series="sheets" aria-pressed="true">Sheets</button><button data-series="cost" aria-pressed="false">Cost</button></div></div>
+          <div class="legend"><span>Used</span><span>Saved</span><small id="plotLabel"></small></div>
+          <div id="plot"></div>
+        </div>
+        <div class="card goal">
+          <div class="heading"><h3>Monthly goal</h3><button class="quiet" id="editGoal"><i data-icon="edit"></i>Edit goal</button></div>
+          <div class="goalDisplay">
+            <div class="donut"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"></circle><circle cx="60" cy="60" r="52" pathLength="100" id="goalRing"></circle></svg><div><strong id="progress"></strong><span>of goal</span></div></div>
+            <div id="goalSummary"></div>
+          </div>
+          <div class="score"><span>Sustainability score <a href="#method" aria-label="How is the score calculated?"><i data-icon="info"></i></a></span><strong id="score"></strong></div>
+        </div>
+      </div>
+      <div class="impact" id="impact"></div>
+    </div>
+  </section>
+  <section id="optimizer" class="wrap feature">
+    <div class="featureHead"><h2>PDF Optimizer</h2><p>Find blank pages and fit more content on each sheet. Your file stays on this device.</p></div>
+    <input type="file" accept="application/pdf,.pdf" id="file" hidden>
+    <div id="dropZone">
+      <i data-icon="upload"></i><h3>Drop a PDF here</h3><p>Up to 50 MB and 300 pages. Use an unlocked file.</p>
+      <div class="row"><button class="primary" id="pick">Choose PDF</button><button class="outline" id="sample">Try sample PDF</button></div>
+    </div>
+    <p id="pdfStatus" role="status"></p><button id="cancelScan" class="outline" hidden>Cancel scan</button>
+    <div id="studio" hidden>
+      <div class="heading filebar"><strong id="fileTitle"></strong><button id="change" class="quiet"><i data-icon="close"></i>Close file</button></div>
+      <div class="studioGrid">
+        <div class="card pdfSettings">
+          <h3>Print layout</h3>
+          <label>Document type<select id="purpose"><option value="notes">Lecture notes</option><option value="slides">Slides or revision</option><option value="formal">Formal submission</option></select></label>
+          <div id="suggestion"></div>
+          <fieldset><legend>Pages per side</legend><div class="choices layouts">
+            <label><input type="radio" name="up" value="1"><span><i data-icon="one"></i>1</span></label>
+            <label><input type="radio" name="up" value="2" checked><span><i data-icon="two"></i>2</span></label>
+            <label><input type="radio" name="up" value="4"><span><i data-icon="four"></i>4</span></label>
+          </div></fieldset>
+          <label class="check"><input id="duplex" type="checkbox" checked>Print on both sides</label>
+          <div id="blankControls"></div>
+          <div id="pdfResults"></div>
+          <button id="getPDF" class="primary"><i data-icon="download"></i>Download optimized PDF</button>
+          <button id="logPDF" class="outline"><i data-icon="plus"></i>Log as printed</button>
+          <small id="duplexNote"></small>
+        </div>
+        <div class="card preview">
+          <div class="heading"><h3>Print preview</h3><div class="segments period"><button data-view="original">Original</button><button data-view="after" aria-pressed="true">Optimized</button></div></div>
+          <div id="canvasWrap"></div>
+          <div class="row pager"><button class="icon" id="prevPage" aria-label="Previous preview"><i data-icon="left"></i></button><span id="pageText"></span><button class="icon" id="nextPage" aria-label="Next preview"><i data-icon="right"></i></button></div>
+          <small id="pageMap"></small>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="calculator" class="feature">
+    <div class="wrap featureHead"><h2>Paper savings calculator</h2><p>Compare printing habits for a person or an institution. Estimates stay separate from logged jobs.</p></div>
+    <div class="wrap workspace">
+      <form class="card settings" id="settings" novalidate>
+        <div class="heading">
+          <h2><i data-icon="settings"></i>Print settings</h2>
+          <button type="button" id="resetSettings" class="quiet"><i data-icon="reset"></i>Reset</button>
+        </div>
+        <div class="segments modes" aria-label="Calculation type" role="group">
+          <button type="button" data-mode="individual" aria-pressed="true"><i data-icon="person"></i>Individual</button>
+          <button type="button" data-mode="institution" aria-pressed="false"><i data-icon="building"></i>Institution</button>
+        </div>
+        <div class="fields">
+          <div id="peopleField" hidden>
+            <label for="people">Number of people</label>
+            <div class="stepper"><input id="people" type="number" min="1" max="100000" value="100" required inputmode="numeric" disabled></div>
+            <small>Enter the average printing habits of one person below.</small>
+          </div>
+          <div>
+            <label for="pages">Pages per document</label>
+            <div class="stepper"><input id="pages" type="number" min="1" max="10000" value="20" required inputmode="numeric"></div>
+          </div>
+          <div>
+            <label for="copies">Copies per document</label>
+            <div class="stepper"><input id="copies" type="number" min="1" max="10000" value="2" required inputmode="numeric"></div>
+          </div>
+          <div>
+            <label for="jobs">Documents per month</label>
+            <div class="stepper"><input id="jobs" type="number" min="1" max="10000" value="10" required inputmode="numeric"></div>
+          </div>
+          <div>
+            <label for="price">Cost per sheet (₹)</label>
+            <div class="price"><span>₹</span><input id="price" type="number" min="0" max="1000" step="0.01" value="1.00" required inputmode="decimal"></div>
+          </div>
+        </div>
+        <fieldset><legend>Printing mode</legend>
+          <div class="choices">
+            <label><input type="radio" name="sides" value="1" checked><span><i data-icon="sheet"></i>Single-sided</span></label>
+            <label><input type="radio" name="sides" value="2"><span><i data-icon="duplex"></i>Double-sided</span></label>
+          </div>
+        </fieldset>
+        <fieldset><legend>Pages per side</legend>
+          <div class="choices layouts">
+            <label><input type="radio" name="layout" value="1" checked><span><i data-icon="one"></i>1</span></label>
+            <label><input type="radio" name="layout" value="2"><span><i data-icon="two"></i>2</span></label>
+            <label><input type="radio" name="layout" value="4"><span><i data-icon="four"></i>4</span></label>
+          </div>
+        </fieldset>
+        <p id="error" role="alert" hidden></p>
+        <p class="hint"><i data-icon="info"></i>Results update as you change your settings.</p>
+      </form>
+
+      <section class="card results" aria-label="Results">
+        <div class="heading">
+          <h2><i data-icon="leaf"></i>Potential savings</h2>
+          <div class="segments period" role="group" aria-label="Projection period">
+            <button data-period="1" aria-pressed="true">Monthly</button>
+            <button data-period="12" aria-pressed="false">Yearly</button>
+          </div>
+        </div>
+        <div class="summary" aria-live="polite" aria-atomic="true">
+          <div class="donut">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle cx="60" cy="60" r="53"></circle>
+              <circle cx="60" cy="60" r="53" pathLength="100" id="ring"></circle>
+            </svg>
+            <div><strong id="percent"></strong><span>less paper</span></div>
+          </div>
+          <div class="metrics">
+            <div><i data-icon="layers"></i><div><strong id="saved"></strong>Sheets saved</div></div>
+            <div><i data-icon="wallet"></i><div><strong id="money"></strong>Money saved</div></div>
+            <div><i data-icon="sprout"></i><div><strong id="mass"></strong>Paper weight saved</div></div>
+          </div>
+        </div>
+        <div class="chart">
+          <div class="heading">
+            <h3>Paper usage</h3>
+            <label class="select"><select id="target" aria-label="Compare with"><option value="2">Optimized</option><option value="1">Double-sided only</option><option value="4">Compact</option></select><i data-icon="down"></i></label>
+          </div>
+          <div class="bar" tabindex="0"><div>Current<span id="current"></span></div><div class="track"><div></div></div><span role="tooltip" id="currentTip"></span></div>
+          <div class="bar" tabindex="0"><div><span id="targetLabel">Optimized</span><span id="new"></span></div><div class="track"><div id="reduced"></div></div><span role="tooltip" id="newTip"></span></div>
+          <p id="scenario"></p>
+        </div>
+        <div class="actions"><button id="save" class="outline"><i data-icon="bookmark"></i>Save calculation</button><button id="download" class="primary"><i data-icon="download"></i>Download PDF</button></div>
+      </section>
+      <section class="advice" aria-labelledby="tipsHeading">
+        <h2 id="tipsHeading"><i data-icon="bulb"></i>Recommendations</h2>
+        <ul id="tips"></ul>
+      </section>
+    </div>
+  </section>
+  <section id="departments" class="wrap feature">
+    <div class="featureHead heading"><div><h2>Departments</h2><p id="deptSubtitle"></p></div>
+      <button class="primary" id="deptPrint"><i data-icon="plus"></i>Log print job</button>
+    </div>
+    <div class="card">
+      <div class="heading"><h3>Department comparison</h3><label class="select"><select id="order" aria-label="Compare departments by"><option value="used">Sheets used</option><option value="saved">Sheets saved</option><option value="score">Efficiency</option><option value="cost">Cost</option></select><i data-icon="down"></i></label></div>
+      <div class="tableWrap"><table><thead><tr><th>Department</th><th>Jobs</th><th>Used</th><th>Saved</th><th>Cost</th><th>Score</th></tr></thead><tbody id="deptRows"></tbody></table></div>
+      <small>Select a department to review its print jobs. Departments are created when you log a job.</small>
+    </div>
+  </section>
+  <dialog id="printDialog" aria-labelledby="jobTitle">
+    <div class="heading"><h2 id="jobTitle">Log print job</h2><button class="icon" data-close aria-label="Close"><i data-icon="close"></i></button></div>
+    <form id="jobForm">
+      <p>Enter a completed print job. The baseline is one page per sheet, single-sided.</p>
+      <label>Department or group<input id="dept" list="departmentsList" required maxlength="48" placeholder="e.g. Computer Science"></label>
+      <datalist id="departmentsList"></datalist>
+      <div class="formGrid">
+        <label>Date printed<input type="date" id="printed" min="2000-01-01" required></label>
+        <label>Cost per sheet (₹)<input type="number" min="0" step=".01" max="1000" id="jobPrice" value="1" required></label>
+        <label>Original pages<input type="number" min="1" max="10000" value="20" id="jobPages" required></label>
+        <label>Copies<input type="number" min="1" max="10000" value="1" id="jobCopies" required></label>
+        <label>Pages per side<select id="jobLayout"><option>1</option><option selected>2</option><option>4</option></select></label>
+        <label>Printing mode<select id="jobSides"><option value="1">Single-sided</option><option value="2" selected>Double-sided</option></select></label>
+      </div>
+      <label>Blank pages removed per copy<input type="number" min="0" id="jobRemoved" value="0" required></label>
+      <div class="summaryLine" id="jobPreview" aria-live="polite"></div>
+      <button class="primary" id="submitJob">Save print job</button>
+    </form>
+  </dialog>
+  <dialog id="goalDialog" aria-labelledby="goalTitle">
+    <div class="heading"><h2 id="goalTitle">Monthly goal</h2><button class="icon" data-close aria-label="Close"><i data-icon="close"></i></button></div>
+    <form id="goalForm"><label>Sheets to save<input type="number" min="1" max="100000000" id="goalInput" required></label><button class="primary">Save goal</button></form>
+  </dialog>
+  <div class="wrap info">
+    <section id="how">
+      <h2>How it works</h2>
+      <div class="flow">
+        <div><h3><i data-icon="sheet"></i>Input</h3><p>Use a typical assignment, a print log or a campus print receipt. Enter pages, copies, monthly documents, sheet cost and layout.</p></div>
+        <i data-icon="next"></i>
+        <div><h3><i data-icon="settings"></i>Processing</h3><p>Divide pages by the number that fit on a sheet. Round up for each copy, then multiply by copies, documents, people and months.</p></div>
+        <i data-icon="next"></i>
+        <div><h3><i data-icon="layers"></i>Output</h3><p>Compare sheet counts, costs and paper weight. Switch periods, save a scenario or download the results as a PDF.</p></div>
+      </div>
+      <details id="method"><summary>How the dashboard and sustainability score work</summary>
+        <p>Each logged job starts with a baseline of one printed side and one page per A4 sheet. Sheets saved equal baseline sheets minus actual sheets used. Monthly totals include only confirmed jobs dated in that month, never your saved estimates or downloaded PDFs. Each job has its own sheet price.</p>
+        <p>The sustainability score is the percentage of baseline sheets avoided across the selected month, rounded to the nearest whole point out of 100. For example, using 25 sheets for 100 pages scores 75. This is a paper efficiency indicator, not an environmental certification. Your monthly goal counts sheets saved.</p>
+        <p>For each avoided sheet we estimate 4.9896 g of paper, 0.454 L of production water and 4.9896 × 0.951 g CO₂e. These are illustrative supply-chain estimates, not metered campus savings. The water factor comes from a <a target="_blank" rel="noopener" href="https://www.unescap.org/sites/default/d8files/knowledge-products/TIID_WP_022021_Assessing%20the%20environmental%20impact%20of%20trade%20procedure_A%20case%20study%20of%20the%20export%20process%20of%20Bangladesh%20readymade%20garments_28%20Jan%2022.pdf#page=52">UN ESCAP case study</a> for 80 gsm A4. The carbon factor is the average for paper manufacture across grades in a <a target="_blank" rel="noopener" href="https://www.sciencedirect.com/science/article/pii/S1364032118302636">cradle-to-gate review</a>. Actual values vary with fibre, region, mill and recycling.</p>
+      </details>
+      <details><summary>Calculator assumptions and sources</summary>
+        <p>A sheet is one physical piece of paper. For example, five pages printed on both sides at one page per side need three sheets per copy. Two copies use six sheets.</p>
+        <p>Each alternative uses both sides. Double-sided only keeps your current pages per side. Optimized fits at least two pages per side. Compact fits four. An already denser layout stays in place. Check readability and your instructor’s formatting rules first.</p>
+        <p>Monthly volume is the same for each person. Yearly projections assume 12 identical months. The editable ₹1 default is an example cost for one physical sheet. Savings exclude ink, service fees and charges per printed side.</p>
+        <p>We estimate weight using <a href="https://www.hp.com/ie-en/products/ink-toner/product-details/product-specifications/71403" target="_blank" rel="noopener">HP’s A4 paper specifications</a>. At 80 g/m², one 210 × 297 mm sheet weighs 0.210 × 0.297 × 80 = 4.9896 g. This measures paper use avoided. Actual environmental effects depend on sourcing and disposal.</p>
+        <p>See the <a href="https://www.epa.gov/sites/default/files/documents/paper_usage.pdf" target="_blank" rel="noopener">EPA guide to reducing paper and ink usage</a> for duplex printing and print preview tips.</p>
+      </details>
+    </section>
+    <section id="about">
+      <h2>About PaperWise</h2>
+      <p>Single-sided handouts and unnecessary copies add up across a campus. PaperWise helps students and educational institutions plan print jobs that use fewer sheets. This can reduce demand for wood fibre, reduce waste after class and lower the water and energy needed to make new paper.</p>
+      <p>PaperWise uses HTML, CSS, JavaScript, PDF.js and PDF-lib. PaperWise processes PDFs locally and does not upload them. This browser stores print records, file names, layout summaries, goals, preferences and saved estimates locally. Moving the file or switching browsers may start a separate history.</p>
+    </section>
+  </div>
+</main>
+<footer><div class="wrap"><a class="brand" href="#dashboard"><img src="assets/logo.svg" alt="">PaperWise</a><a href="#dashboard">Back to dashboard</a></div></footer>
+<dialog id="savedDialog" aria-labelledby="historyHeading">
+  <div class="heading"><h2 id="historyHeading">History</h2><button id="close" class="icon" aria-label="Close"><i data-icon="close"></i></button></div>
+  <div class="segments period" id="historyTabs" role="group" aria-label="Activity type"><button data-tab="jobs">Print jobs</button><button data-tab="pdf">PDFs</button><button data-tab="estimates">Estimates</button></div><p id="storageNote"></p><div id="records"></div>
+</dialog>
+<div id="toast" role="status"></div>
+</body>
+</html>
